@@ -1,7 +1,12 @@
 import express from 'express';
 import session from 'express-session';
 import passport from 'passport';
-import { Strategy as GoogleStrategy } from 'passport-google-oauth20';
+import {
+  Strategy as GoogleStrategy,
+  StrategyOptions,
+  GoogleCallbackParameters,
+  Profile as GoogleProfile,
+} from 'passport-google-oauth20';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import dotenv from 'dotenv';
@@ -12,8 +17,8 @@ dotenv.config();
 const app = express();
 const port = Number(process.env.PORT || 4000);
 const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
-const googleClientId = process.env.GOOGLE_CLIENT_ID;
-const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
+const googleClientId = process.env.GOOGLE_CLIENT_ID || '';
+const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET || '';
 const authEnabled = Boolean(googleClientId && googleClientSecret);
 
 app.use(cors({ origin: clientUrl, credentials: true }));
@@ -58,13 +63,19 @@ passport.deserializeUser(async (id: number, done) => {
 
 if (authEnabled) {
   passport.use(
-    new GoogleStrategy(
+    new (GoogleStrategy as any)(
       {
         clientID: googleClientId,
         clientSecret: googleClientSecret,
         callbackURL: process.env.GOOGLE_CALLBACK_URL || `http://localhost:${port}/auth/google/callback`,
       },
-      async (accessToken, refreshToken, profile, done) => {
+      async (
+        accessToken: string,
+        refreshToken: string,
+        params: GoogleCallbackParameters,
+        profile: GoogleProfile,
+        done: (error: Error | null, user?: unknown) => void
+      ) => {
         try {
           const email = profile.emails?.[0]?.value;
           if (!email) {
@@ -154,31 +165,130 @@ app.get('/api/me/history', ensureAuthenticated, async (req, res) => {
 });
 
 app.post('/api/me/history', ensureAuthenticated, async (req, res) => {
-  const body = req.body as {
-    day: string;
-    exercise: string;
-    amount: number;
-    diff: number;
-    note?: string;
-  };
   const user = req.user as { id: number };
+  const body = req.body as {
+    day?: string;
+    exercise?: string;
+    sets?: number;
+    reps?: number;
+    weight?: number;
+  };
 
-  if (!body.day || !body.exercise || typeof body.amount !== 'number') {
-    return res.status(400).json({ error: 'Missing required fields' });
+  const day = String(body.day || '');
+  const exercise = String(body.exercise || '');
+  const sets = Number(body.sets ?? 0);
+  const reps = Number(body.reps ?? 0);
+  const weight = Number(body.weight ?? 0);
+
+  if (!day || !exercise || sets <= 0 || reps <= 0 || weight < 0) {
+    return res.status(400).json({ error: 'Missing or invalid workout details' });
   }
 
+  const lastEntry = await prisma.workoutEntry.findFirst({
+    where: {
+      userId: user.id,
+      day,
+      exercise,
+    },
+    orderBy: { createdAt: 'desc' },
+  });
+
+  const diff = weight - (lastEntry?.amount ?? 0);
   const entry = await prisma.workoutEntry.create({
     data: {
       userId: user.id,
-      day: body.day,
-      exercise: body.exercise,
-      amount: body.amount,
-      diff: body.diff,
-      note: body.note || '',
+      day,
+      exercise,
+      amount: weight,
+      diff,
+      note: `sets:${sets}, reps:${reps}, weight:${weight}`,
     },
   });
 
   res.json(entry);
+});
+
+app.get('/api/me/plan', ensureAuthenticated, async (req, res) => {
+  const user = req.user as { id: number };
+  const plan = await prisma.workoutPlan.findFirst({
+    where: { userId: user.id },
+    include: {
+      planDays: {
+        include: {
+          exercises: true,
+        },
+        orderBy: { id: 'asc' },
+      },
+    },
+  });
+  res.json(plan);
+});
+
+app.post('/api/me/plan', ensureAuthenticated, async (req, res) => {
+  const user = req.user as { id: number };
+  const body = req.body as {
+    split: string;
+    focusMuscles: string[];
+    planDays: Array<{ day: string; exercises: Array<{ name: string; sets: number; reps: number; weight: number }> }>;
+  };
+
+  if (!body.split || !Array.isArray(body.focusMuscles) || !Array.isArray(body.planDays)) {
+    return res.status(400).json({ error: 'Missing required fields' });
+  }
+
+  const existingPlan = await prisma.workoutPlan.findFirst({ where: { userId: user.id } });
+  const planData = {
+    userId: user.id,
+    split: body.split,
+    focusMuscles: body.focusMuscles,
+    planDays: {
+      create: body.planDays.map((planDay) => ({
+        day: planDay.day,
+        exercises: {
+          create: planDay.exercises.map((exercise) => ({
+            name: exercise.name,
+            sets: exercise.sets,
+            reps: exercise.reps,
+            weight: exercise.weight,
+          })),
+        },
+      })),
+    },
+  };
+
+  if (existingPlan) {
+    await prisma.workoutExercise.deleteMany({
+      where: {
+        planDay: {
+          planId: existingPlan.id,
+        },
+      },
+    });
+    await prisma.workoutPlanDay.deleteMany({ where: { planId: existingPlan.id } });
+    const updatedPlan = await prisma.workoutPlan.update({
+      where: { id: existingPlan.id },
+      data: planData,
+      include: {
+        planDays: {
+          include: { exercises: true },
+          orderBy: { id: 'asc' },
+        },
+      },
+    });
+    return res.json(updatedPlan);
+  }
+
+  const newPlan = await prisma.workoutPlan.create({
+    data: planData,
+    include: {
+      planDays: {
+        include: { exercises: true },
+        orderBy: { id: 'asc' },
+      },
+    },
+  });
+
+  res.json(newPlan);
 });
 
 app.listen(port, () => {

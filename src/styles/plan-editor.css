@@ -1,0 +1,139 @@
+.plan-panel {
+  display: grid;
+  gap: 18px;
+  background: rgba(15, 23, 42, 0.95);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 24px;
+  padding: 24px;
+}
+
+.plan-header {
+  display: grid;
+  gap: 10px;
+}
+
+.plan-settings {
+  display: grid;
+  gap: 16px;
+}
+
+.plan-settings label,
+.plan-day-card label {
+  display: grid;
+  gap: 8px;
+  color: #e2e8f0;
+}
+
+.plan-settings select,
+.plan-day-card input,
+.plan-day-card select {
+  background: rgba(15, 23, 42, 0.95);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 14px;
+  padding: 12px 14px;
+  color: #f8fafc;
+}
+
+.muscle-selector {
+  display: grid;
+  gap: 12px;
+}
+
+.muscle-grid {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+}
+
+.muscle-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: rgba(15, 23, 42, 0.8);
+  color: #cbd5e1;
+  cursor: pointer;
+}
+
+.muscle-chip.selected {
+  background: rgba(56, 189, 248, 0.14);
+  border-color: rgba(56, 189, 248, 0.4);
+  color: #dbeafe;
+}
+
+.plan-day-card {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  border-radius: 20px;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  background: rgba(15, 23, 42, 0.9);
+}
+
+.plan-day-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.plan-day-grid {
+  display: grid;
+  gap: 16px;
+}
+
+.exercise-row {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 18px;
+  background: rgba(15, 23, 42, 0.82);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.exercise-row label {
+  display: grid;
+  gap: 8px;
+}
+
+.exercise-row input,
+.exercise-row select {
+  background: rgba(15, 23, 42, 0.95);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 14px;
+  padding: 12px 14px;
+  color: #f8fafc;
+}
+
+.remove-button {
+  justify-self: start;
+}
+
+.plan-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.success-text {
+  color: #6ee7b7;
+}
+
+.plan-hint {
+  color: #94a3b8;
+  font-size: 0.95rem;
+}
+
+@media (max-width: 720px) {
+  .plan-day-card,
+  .exercise-row {
+    padding: 16px;
+  }
+
+  .muscle-grid {
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  }
+}

@@ -1,0 +1,24 @@
+.auth-panel {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.auth-info {
+  display: flex;
+  flex-direction: column;
+  text-align: right;
+  color: #e2e8f0;
+}
+
+.auth-info span {
+  font-size: 0.92rem;
+  color: #94a3b8;
+}
+
+.auth-info strong {
+  display: block;
+  color: #f8fafc;
+}

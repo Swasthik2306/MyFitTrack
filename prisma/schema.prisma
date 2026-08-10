@@ -13,6 +13,7 @@ model User {
   email     String         @unique
   name      String
   entries   WorkoutEntry[]
+  plans     WorkoutPlan[]
   createdAt DateTime       @default(now())
 }
 
@@ -26,4 +27,33 @@ model WorkoutEntry {
   diff      Float
   note      String
   createdAt DateTime @default(now())
+}
+
+model WorkoutPlan {
+  id           Int              @id @default(autoincrement())
+  user         User             @relation(fields: [userId], references: [id])
+  userId       Int
+  split        String
+  focusMuscles String[]
+  planDays     WorkoutPlanDay[]
+  updatedAt    DateTime         @updatedAt
+  createdAt    DateTime         @default(now())
+}
+
+model WorkoutPlanDay {
+  id        Int            @id @default(autoincrement())
+  plan      WorkoutPlan    @relation(fields: [planId], references: [id])
+  planId    Int
+  day       String
+  exercises WorkoutExercise[]
+}
+
+model WorkoutExercise {
+  id        Int              @id @default(autoincrement())
+  planDay   WorkoutPlanDay   @relation(fields: [planDayId], references: [id])
+  planDayId Int
+  name      String
+  sets      Int
+  reps      Int
+  weight    Float
 }
